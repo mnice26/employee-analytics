@@ -1,0 +1,31 @@
+name: CI-CD
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check SQL files
+        run: |
+          if grep -n -i "select \*" *.sql; then
+            echo "FAILED: list the columns instead of using SELECT *"
+            exit 1
+          fi
+          echo "PASSED: all SQL files are clean"
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Package the approved SQL files
+        run: mkdir release && cp *.sql release/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: production-release
+          path: release
+      - name: Deploy
+        run: echo "Deployed commit $GITHUB_SHA to production"
